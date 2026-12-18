@@ -59,8 +59,8 @@ function mapToLegacyFormat(row: any): Record<string, any> | null {
 function mapToSupabaseFormat(legacy: any) {
   const map: Record<string, string> = {
     "NIM": "nim",
-    "NAMA MAHASISWA": "nama_mahasiswa",
     "NAMA LENGKAP": "nama_mahasiswa",
+    "NAMA MAHASISWA": "nama_mahasiswa",
     "NAMA GELAR": "nama_gelar",
     "TTL": "ttl",
     "JENIS KELAMIN": "jenis_kelamin",
@@ -359,7 +359,10 @@ export async function updateWisudawan(nim: string, updates: Record<string, any>)
   // Hapus primary key dari data update untuk mencegah error
   delete supabaseData.nim;
 
-  const { error } = await supabase
+  const { createSupabaseAdminClient } = await import('@/lib/supabase-server');
+  const dbClient = admin ? await createSupabaseAdminClient() : supabase;
+
+  const { error } = await dbClient
     .from('wisudawan')
     .update(supabaseData)
     .eq('nim', nim);
