@@ -3,6 +3,7 @@
 import { supabase } from '@/lib/supabase';
 import { redis, invalidateAllDashboardCache } from '@/lib/redis';
 import { revalidatePath } from 'next/cache';
+import { parsePrestasiOrg } from '@/lib/prestasiOrg';
 
 const DASHBOARD_CACHE_TTL = 900; // 15 menit
 
@@ -219,8 +220,8 @@ function computeStats(rows: any[], periodeKuota: Record<string, number>): Dashbo
 
       const sesi = r.sesi ? String(r.sesi).trim() : 'Tanpa Sesi';
 
-      const hasPrestasi = !!((r.prestasi_akd && r.prestasi_akd.trim() !== '-' && r.prestasi_akd.trim() !== '') ||
-        (r.prestasi_org && r.prestasi_org.trim() !== '-' && r.prestasi_org.trim() !== ''));
+      const hasPrestasi = !!((r.prestasi_akd && String(r.prestasi_akd).trim() !== '-' && String(r.prestasi_akd).trim() !== '') ||
+        Boolean(parsePrestasiOrg(r.prestasi_org)));
 
       const isSurvei = !!(r.survei && r.survei.trim() !== '');
 

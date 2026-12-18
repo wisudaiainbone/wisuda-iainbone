@@ -1,6 +1,7 @@
 import { getArsipWisudawan } from "@/actions/arsip";
 import { Trophy, Award, Medal } from "lucide-react";
 import { supabase } from "@/lib/supabase";
+import { formatPrestasiOrg } from "@/lib/prestasiOrg";
 
 type PageProps = {
   params: Promise<{ periodeId: string }>;
@@ -88,7 +89,7 @@ export default async function ArsipPrestasiPage({ params }: PageProps) {
                 <p className="font-bold text-[var(--color-text)]">{w.nama_mahasiswa}</p>
                 <p className="text-xs text-[var(--color-text-muted)] font-mono">{w.nim}</p>
                 <div className="mt-2 text-sm text-[var(--color-text)]">
-                  <span className="font-semibold text-purple-600">{w.prestasi_org}</span> - {w.ormawa}
+                  <span className="font-semibold text-purple-600">{formatPrestasiOrg(w.prestasi_org) || "-"}</span>
                 </div>
               </div>
             )) : <p className="text-sm text-[var(--color-text-muted)]">Belum ada data prestasi organisasi.</p>}

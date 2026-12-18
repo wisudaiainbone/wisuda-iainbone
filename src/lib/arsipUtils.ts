@@ -82,7 +82,7 @@ export function mapRowToColumns(w: ArsipWisudawan): string[] {
     w.waktu_toga ?? '',
     w.waktu_hadir ?? '',
     w.prestasi_akd ?? '',
-    w.prestasi_org ?? '',
+    typeof w.prestasi_org === 'object' && w.prestasi_org !== null ? JSON.stringify(w.prestasi_org) : (w.prestasi_org ?? ''),
     w.survei ?? '',
     typeof w.log_status === 'string' ? w.log_status : JSON.stringify(w.log_status ?? []),
     w.prestasi_prodi ?? '',

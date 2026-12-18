@@ -5,6 +5,7 @@ import { GraduationCap, FileText, Award, Clock } from "lucide-react";
 import WisudawanProfileSidebar from "./WisudawanProfileSidebar";
 import { getAdminSession } from "@/actions/adminAuth";
 import { getSetting } from "@/actions/settings";
+import { formatPrestasiOrg } from "@/lib/prestasiOrg";
 
 export default async function AdminWisudawanDetail({ params }: { params: Promise<{ nim: string }> }) {
   const { nim } = await params;
@@ -105,7 +106,7 @@ export default async function AdminWisudawanDetail({ params }: { params: Promise
               </div>
               <div className="sm:col-span-2">
                 <p className="text-xs text-[var(--color-text-subtle)] mb-1">Prestasi Organisasi / Non-Akademik</p>
-                <p className="font-medium text-[var(--color-text)]">{data["PRESTASI ORG"] || "-"}</p>
+                <p className="font-medium text-[var(--color-text)]">{formatPrestasiOrg(data["PRESTASI ORG"]) || "-"}</p>
               </div>
             </div>
           </div>

@@ -38,3 +38,13 @@ export function parsePrestasiOrg(value: unknown): PrestasiOrgData | null {
 
   return null;
 }
+
+/**
+ * Format `prestasi_org` (JSONB/string/null) menjadi teks siap tampil, mis. `"Ketua — DEMA IAIN Bone"`.
+ */
+export function formatPrestasiOrg(value: unknown): string {
+  const parsed = parsePrestasiOrg(value);
+  if (!parsed) return '';
+  if (parsed.jabatan && parsed.ormawa) return `${parsed.jabatan} — ${parsed.ormawa}`;
+  return parsed.ormawa || parsed.jabatan;
+}
