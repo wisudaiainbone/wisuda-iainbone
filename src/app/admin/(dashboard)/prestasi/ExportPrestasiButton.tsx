@@ -3,6 +3,7 @@
 import { FileSpreadsheet, Loader2 } from "lucide-react";
 import { useState } from "react";
 import * as XLSX from "xlsx";
+import { parsePrestasiOrg } from "@/lib/prestasiOrg";
 
 type Props = {
   data: any[];
@@ -121,17 +122,24 @@ export default function ExportPrestasiButton({ data, overrides, periode }: Props
         });
 
         // === 2. Logika Organisasi ===
-        // Sementara kita filter semua yang punya prestasi_org
         const sheetOrganisasiData = parsedData
-          .filter(w => w.prestasi_org && w.prestasi_org.trim() !== '' && w.prestasi_org.trim() !== '-')
-          .map(w => ({
-            "NAMA GELAR": String(w.nama_gelar || w.nama_mahasiswa || "").toUpperCase(),
-            "NIM": w.nim,
-            "FAKULTAS": w.fakultas,
-            "PRODI": w.prodi,
-            "PENGALAMAN ORGANISASI": w.prestasi_org,
-            "JABATAN": w.jabatan_dalam_ormawa || "-"
-          }));
+          .filter(w => {
+            const parsedOrg = parsePrestasiOrg(w.prestasi_org);
+            const org = String(parsedOrg?.ormawa || w.ormawa || '').trim();
+            const jab = String(parsedOrg?.jabatan || w.jabatan_dalam_ormawa || '').trim();
+            return (org !== '' && org !== '-') || (jab !== '' && jab !== '-');
+          })
+          .map(w => {
+            const parsedOrg = parsePrestasiOrg(w.prestasi_org);
+            return {
+              "NAMA GELAR": String(w.nama_gelar || w.nama_mahasiswa || "").toUpperCase(),
+              "NIM": w.nim,
+              "FAKULTAS": w.fakultas,
+              "PRODI": w.prodi,
+              "PENGALAMAN ORGANISASI": parsedOrg?.ormawa || w.ormawa || "-",
+              "JABATAN": parsedOrg?.jabatan || w.jabatan_dalam_ormawa || "-"
+            };
+          });
 
         // === Buat Excel ===
         const wb = XLSX.utils.book_new();

@@ -7,6 +7,7 @@ import JSZip from "jszip";
 import { saveAs } from "file-saver";
 import { CertificateDocument, CertData, CertSettings } from "@/components/pdf/CertificateDocument";
 import { useToast } from "@/components/ui/Toast";
+import { parsePrestasiOrg } from "@/lib/prestasiOrg";
 
 type Props = {
   data: any[];
@@ -14,8 +15,8 @@ type Props = {
   settings: CertSettings;
   tempatWisuda: string;
   tanggalWisuda: string;
-  /** 'akademik' (default): gunakan prestasi_akd & konteks Fakultas. 'prodi': gunakan prestasi_prodi & konteks Prodi */
-  mode?: 'akademik' | 'prodi';
+  /** 'akademik' (default): prestasi_akd & Fakultas. 'prodi': prestasi_prodi & Prodi. 'organisasi': prestasi_org (JSON) */
+  mode?: 'akademik' | 'prodi' | 'organisasi';
 };
 
 export default function PrintPrestasiButton({ data, periode, settings, tempatWisuda, tanggalWisuda, mode = 'akademik' }: Props) {
@@ -30,25 +31,44 @@ export default function PrintPrestasiButton({ data, periode, settings, tempatWis
       
       // Filter dan map data berdasarkan mode
       const isProdiMode = mode === 'prodi';
+      const isOrgMode = mode === 'organisasi';
       const certDataList: CertData[] = data
         .filter(w => {
+          if (isOrgMode) return Boolean(parsePrestasiOrg(w.prestasi_org));
           const val = isProdiMode ? w.prestasi_prodi : w.prestasi_akd;
           return val && val.trim() !== '';
         })
-        .map(w => ({
-          nim: w.nim,
-          namaMahasiswa: w.nama_mahasiswa,
-          namaGelar: w.nama_gelar || w.nama_mahasiswa,
-          prodi: w.prodi || "",
-          fakultas: w.fakultas || "",
-          ipk: w.ipk || "0",
-          predikat: w.predikat || "-",
-          prestasiAkd: isProdiMode ? w.prestasi_prodi : w.prestasi_akd,
-          periode: w.periode || periode,
-          // Mode Prodi: set konteks ke "Prodi {nama_prodi}" agar sertifikat berbunyi
-          // "Terbaik Kedua Prodi Ekonomi Syariah" bukan "Terbaik Kedua Fakultas ..."
-          konteks: isProdiMode && w.prodi ? `Prodi ${w.prodi}` : undefined,
-        }));
+        .map(w => {
+          if (isOrgMode) {
+            const org = parsePrestasiOrg(w.prestasi_org)!;
+            return {
+              nim: w.nim,
+              namaMahasiswa: w.nama_mahasiswa,
+              namaGelar: w.nama_gelar || w.nama_mahasiswa,
+              prodi: w.prodi || "",
+              fakultas: w.fakultas || "",
+              ipk: w.ipk || "0",
+              predikat: w.predikat || "-",
+              prestasiAkd: org.jabatan || "Pengurus",
+              periode: w.periode || periode,
+              konteks: org.ormawa || undefined,
+            };
+          }
+          return {
+            nim: w.nim,
+            namaMahasiswa: w.nama_mahasiswa,
+            namaGelar: w.nama_gelar || w.nama_mahasiswa,
+            prodi: w.prodi || "",
+            fakultas: w.fakultas || "",
+            ipk: w.ipk || "0",
+            predikat: w.predikat || "-",
+            prestasiAkd: isProdiMode ? w.prestasi_prodi : w.prestasi_akd,
+            periode: w.periode || periode,
+            // Mode Prodi: set konteks ke "Prodi {nama_prodi}" agar sertifikat berbunyi
+            // "Terbaik Kedua Prodi Ekonomi Syariah" bukan "Terbaik Kedua Fakultas ..."
+            konteks: isProdiMode && w.prodi ? `Prodi ${w.prodi}` : undefined,
+          };
+        });
 
       if (certDataList.length === 0) {
         showToast("Tidak ada wisudawan berprestasi untuk dicetak.", "error");

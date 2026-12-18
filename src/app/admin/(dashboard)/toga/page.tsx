@@ -63,9 +63,9 @@ export default async function AdminTogaPage(props: PageProps) {
   });
   const activePeriodes = allPeriode.filter(p => p.status === 'Sedang Dibuka');
 
-  // Ambil semua data wisudawan untuk periode aktif, tanpa memedulikan status terdaftar
+  // Ambil hanya data wisudawan yang berstatus Terdaftar pada periode aktif
   const periodeWisudawan = allWisudawan.filter(w => 
-    w.periode === activePeriode?.nama_periode
+    w.periode === activePeriode?.nama_periode && w.status === 'Terdaftar'
   );
 
   // Wisudawan yang sudah memilih ukuran toga
@@ -74,18 +74,25 @@ export default async function AdminTogaPage(props: PageProps) {
   // Target Progress: Semua data wisudawan di periode aktif
   const targetWisudawan = periodeWisudawan;
 
-  // Progress Pengisian Toga per Fakultas
+  // Progress Pengisian Toga & Pengambilan Toga per Fakultas
   const progressFakultas: Record<string, { total: number; sudah: number; belum: number }> = {};
+  const ambilFakultas: Record<string, { total: number; sudah: number; belum: number }> = {};
   let totalDataSemua = 0;
   let totalSudahSemua = 0;
   let totalBelumSemua = 0;
+  let totalAmbilSemua = 0;
+  let totalBelumAmbilSemua = 0;
 
   targetWisudawan.forEach(w => {
     const f = w.fakultas || "Tanpa Fakultas";
     if (!progressFakultas[f]) {
       progressFakultas[f] = { total: 0, sudah: 0, belum: 0 };
     }
+    if (!ambilFakultas[f]) {
+      ambilFakultas[f] = { total: 0, sudah: 0, belum: 0 };
+    }
     progressFakultas[f].total += 1;
+    ambilFakultas[f].total += 1;
     totalDataSemua += 1;
 
     if (w.toga && w.toga.trim() !== "") {
@@ -94,6 +101,14 @@ export default async function AdminTogaPage(props: PageProps) {
     } else {
       progressFakultas[f].belum += 1;
       totalBelumSemua += 1;
+    }
+
+    if (w.waktu_toga && String(w.waktu_toga).trim() !== "") {
+      ambilFakultas[f].sudah += 1;
+      totalAmbilSemua += 1;
+    } else {
+      ambilFakultas[f].belum += 1;
+      totalBelumAmbilSemua += 1;
     }
   });
 
@@ -206,6 +221,59 @@ export default async function AdminTogaPage(props: PageProps) {
                       <td className="px-4 py-3 text-center text-[var(--color-text)] font-mono">{totalDataSemua}</td>
                       <td className="px-4 py-3 text-center text-emerald-600 dark:text-emerald-500 font-mono">{totalSudahSemua}</td>
                       <td className="px-4 py-3 text-center text-amber-600 dark:text-amber-500 font-mono">{totalBelumSemua}</td>
+                    </tr>
+                  </tfoot>
+                )}
+              </table>
+            </div>
+          </div>
+
+          <div className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-2xl overflow-hidden">
+            <div className="px-5 py-4 border-b border-[var(--color-border)] bg-emerald-50/50 dark:bg-emerald-900/10 flex items-center gap-2">
+              <Shirt size={16} className="text-emerald-600 dark:text-emerald-500" />
+              <h2 className="text-sm font-bold text-emerald-900 dark:text-emerald-300">Rekap Pengambilan Toga</h2>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm text-left">
+                <thead className="text-xs text-[var(--color-text-subtle)] bg-[var(--color-bg)] border-b border-[var(--color-border)]">
+                  <tr>
+                    <th className="px-4 py-3 font-semibold whitespace-nowrap">Fakultas</th>
+                    <th className="px-4 py-3 font-semibold text-center w-32">Total Data</th>
+                    <th className="px-4 py-3 font-semibold text-center w-32">Sudah Ambil</th>
+                    <th className="px-4 py-3 font-semibold text-center w-32">Belum Ambil</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--color-border)]">
+                  {Object.keys(ambilFakultas).length > 0 ? (
+                    Object.keys(ambilFakultas).sort().map((fakultas, idx) => (
+                      <tr key={idx} className="hover:bg-[var(--color-bg-secondary)]/50 transition-colors">
+                        <td className="px-4 py-3 font-medium text-[var(--color-text)] whitespace-nowrap">{fakultas}</td>
+                        <td className="px-4 py-3 text-center text-[var(--color-text-muted)] font-mono">
+                          {ambilFakultas[fakultas].total}
+                        </td>
+                        <td className="px-4 py-3 text-center font-bold text-emerald-600 dark:text-emerald-400 font-mono">
+                          {ambilFakultas[fakultas].sudah}
+                        </td>
+                        <td className="px-4 py-3 text-center font-bold text-amber-600 dark:text-amber-400 font-mono">
+                          {ambilFakultas[fakultas].belum}
+                        </td>
+                      </tr>
+                    ))
+                  ) : (
+                    <tr>
+                      <td colSpan={4} className="px-4 py-8 text-center text-sm text-[var(--color-text-muted)]">
+                        Belum ada data pendaftar
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+                {Object.keys(ambilFakultas).length > 0 && (
+                  <tfoot className="bg-[var(--color-bg-secondary)]/50 border-t border-[var(--color-border)] font-bold">
+                    <tr>
+                      <td className="px-4 py-3 text-[var(--color-text)]">TOTAL KESELURUHAN</td>
+                      <td className="px-4 py-3 text-center text-[var(--color-text)] font-mono">{totalDataSemua}</td>
+                      <td className="px-4 py-3 text-center text-emerald-600 dark:text-emerald-500 font-mono">{totalAmbilSemua}</td>
+                      <td className="px-4 py-3 text-center text-amber-600 dark:text-amber-500 font-mono">{totalBelumAmbilSemua}</td>
                     </tr>
                   </tfoot>
                 )}

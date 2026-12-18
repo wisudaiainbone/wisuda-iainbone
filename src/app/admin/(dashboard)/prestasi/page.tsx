@@ -7,6 +7,7 @@ import { Trophy, Filter } from "lucide-react";
 import Link from "next/link";
 import PrestasiAkademikView from "./PrestasiAkademikView";
 import PrestasiProdiView from "./PrestasiProdiView";
+import PrestasiOrganisasiView from "./PrestasiOrganisasiView";
 import ExportPrestasiButton from "./ExportPrestasiButton";
 import ExportPrestasiProdiButton from "./ExportPrestasiProdiButton";
 import GeneratePrestasiButton from "./GeneratePrestasiButton";
@@ -149,6 +150,24 @@ export default async function AdminPrestasiPage(props: PageProps) {
           )}
         </div>
       }
+      organisasiActionButtonsNode={
+        <div className="flex flex-row flex-wrap items-stretch gap-2 w-full sm:w-auto mt-1 sm:mt-0 [&>*]:flex-auto [&>*]:sm:flex-none">
+          <ExportPrestasiButton data={targetWisudawan} overrides={overrides} periode={filterPeriode} />
+          {adminSession?.role !== 'admin_unit' && (
+            <>
+              <SlidePrestasiPptxDialog data={targetWisudawan} prodiData={allProdi} />
+              <PrintPrestasiButton
+                data={targetWisudawan}
+                periode={filterPeriode}
+                settings={certSettings}
+                tempatWisuda={tempatWisuda}
+                tanggalWisuda={tanggalWisuda}
+                mode="organisasi"
+              />
+            </>
+          )}
+        </div>
+      }
       akademikContentNode={
         <PrestasiAkademikView
           data={targetWisudawan}
@@ -168,10 +187,11 @@ export default async function AdminPrestasiPage(props: PageProps) {
         />
       }
       organisasiContentNode={
-        <div className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-2xl overflow-hidden p-8 flex flex-col items-center justify-center min-h-[300px]">
-          <Trophy size={48} className="text-[var(--color-text-muted)] opacity-20 mb-4" />
-          <p className="text-[var(--color-text-muted)] font-medium text-sm">Data pengalaman organisasi belum tersedia.</p>
-        </div>
+        <PrestasiOrganisasiView
+          data={targetWisudawan}
+          periode={filterPeriode}
+          role={adminSession?.role}
+        />
       }
     />
   );

@@ -8,6 +8,7 @@ type Props = {
   akademikControlsNode: React.ReactNode;
   akademikActionButtonsNode?: React.ReactNode;
   prodiActionButtonsNode?: React.ReactNode;
+  organisasiActionButtonsNode?: React.ReactNode;
   akademikContentNode: React.ReactNode;
   prodiContentNode: React.ReactNode;
   organisasiContentNode: React.ReactNode;
@@ -18,6 +19,7 @@ export default function PrestasiClientWrapper({
   akademikControlsNode,
   akademikActionButtonsNode,
   prodiActionButtonsNode,
+  organisasiActionButtonsNode,
   akademikContentNode,
   prodiContentNode,
   organisasiContentNode,
@@ -91,6 +93,7 @@ export default function PrestasiClientWrapper({
           {/* Action Buttons (Generate, Slide, Print) under the filter on mobile */}
           {activeTab === "akademik" && akademikActionButtonsNode}
           {activeTab === "prodi" && prodiActionButtonsNode}
+          {activeTab === "organisasi" && organisasiActionButtonsNode}
         </div>
       </div>
 
