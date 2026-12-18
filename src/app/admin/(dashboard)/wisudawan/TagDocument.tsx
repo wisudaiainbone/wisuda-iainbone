@@ -9,6 +9,7 @@ import {
   StyleSheet,
   Font,
 } from "@react-pdf/renderer";
+import { formatUrutPad } from "@/lib/urut";
 
 // Nonaktifkan pemenggalan kata (hyphenation)
 Font.registerHyphenationCallback(word => [word]);
@@ -18,7 +19,7 @@ export type TagData = {
   namaLengkap: string;
   prodiSingkat: string;
   fakultasSingkat: string;
-  nomorUrut: number;
+  nomorUrut: number | string;
   color?: string;
 };
 
@@ -137,7 +138,7 @@ export default function TagDocument({ data, periode, logoBase64 }: Props) {
               
               {/* KOLOM KIRI */}
               <View style={[styles.leftPanel, { backgroundColor: item.color || "#8c2e2e" }]}>
-                <Text style={styles.nomorUrutText}>{String(item.nomorUrut).padStart(3, "0")}</Text>
+                <Text style={styles.nomorUrutText}>{formatUrutPad(item.nomorUrut)}</Text>
                 <Text style={styles.fakultasProdiText}>
                   {item.fakultasSingkat} - {item.prodiSingkat}
                 </Text>

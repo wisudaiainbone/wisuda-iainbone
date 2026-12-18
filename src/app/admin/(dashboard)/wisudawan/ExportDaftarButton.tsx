@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { ClipboardList, Loader2 } from 'lucide-react';
-import { parseUrut } from '@/lib/urut';
+import { compareUrut } from '@/lib/urut';
 
 type WisudawanRow = {
   nim: string;
@@ -40,8 +40,8 @@ export default function ExportDaftarButton({ data, filename = 'daftar-wisudawan'
         const sesiData = terdaftarData.filter(w => w.sesi === sesi);
         if (sesiData.length === 0) return;
 
-        // Urutkan berdasarkan kolom urut (aman untuk tipe text maupun number)
-        sesiData.sort((a, b) => parseUrut(a.urut) - parseUrut(b.urut));
+        // Urutkan berdasarkan kolom urut (aman untuk angka maupun sisipan seperti 141-A, 141-B)
+        sesiData.sort((a, b) => compareUrut(a.urut, b.urut));
 
         const rows: any[][] = [];
 
@@ -74,9 +74,10 @@ export default function ExportDaftarButton({ data, filename = 'daftar-wisudawan'
 
             // Baris Data untuk Fakultas ini
             byFakultas[fak].forEach(mahasiswa => {
-              const urutNum = parseUrut(mahasiswa.urut);
+              const rawUrut = String(mahasiswa.urut ?? '').trim();
+              const urutCell = /^\d+$/.test(rawUrut) ? Number.parseInt(rawUrut, 10) : rawUrut;
               rows.push([
-                urutNum !== Number.MAX_SAFE_INTEGER ? urutNum : '',
+                urutCell,
                 mahasiswa.nama_gelar || mahasiswa.nama_mahasiswa,
                 mahasiswa.nim,
                 mahasiswa.ipk != null ? Number(mahasiswa.ipk).toFixed(2) : '',

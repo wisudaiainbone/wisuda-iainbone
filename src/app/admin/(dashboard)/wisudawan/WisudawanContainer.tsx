@@ -8,6 +8,7 @@ import ExportDropdown from "./ExportDropdown";
 import ExportDaftarButton from "./ExportDaftarButton";
 import SesiDialog from "./SesiDialog";
 import NomorDialog from "./NomorDialog";
+import { compareUrut } from "@/lib/urut";
 import dynamic from "next/dynamic";
 
 const TagDialog = dynamic(() => import("./TagDialog"), { ssr: false });
@@ -79,9 +80,8 @@ export default function WisudawanContainer({
       return matchQ && matchFakultas && matchProdi && matchStatus && matchToga && matchHadir && matchAmbilToga && matchSesi;
     }).sort((a, b) => {
       if (filters.sortBy === 'urut_asc') {
-        const urutA = a.urut ? parseInt(a.urut, 10) : 999999;
-        const urutB = b.urut ? parseInt(b.urut, 10) : 999999;
-        if (urutA !== urutB) return urutA - urutB;
+        const urutDiff = compareUrut(a.urut, b.urut);
+        if (urutDiff !== 0) return urutDiff;
         // Fallback ke timestamp terbaru
         const timeA = a.timestamp ? new Date(a.timestamp).getTime() : 0;
         const timeB = b.timestamp ? new Date(b.timestamp).getTime() : 0;

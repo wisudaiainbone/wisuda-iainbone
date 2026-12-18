@@ -5,7 +5,7 @@ import { Armchair, X, Loader2, AlertCircle, FileSpreadsheet, FileText } from 'lu
 import { saveAs } from 'file-saver';
 import { pdf } from '@react-pdf/renderer';
 import LabelKursiPDFDocument from './LabelKursiPDFDocument';
-import { parseUrut } from '@/lib/urut';
+import { compareUrut } from '@/lib/urut';
 // @ts-ignore
 import ExcelJS from 'exceljs';
 
@@ -59,8 +59,8 @@ export default function LabelKursiDialog({ data, disabled }: Props) {
       setProgressMsg('Menyusun data...');
 
       // Memisahkan berdasarkan Sesi & urutkan
-      const sesi1List = targetWisudawan.filter(w => w.sesi === 'Sesi Satu').sort((a, b) => parseUrut(a.urut) - parseUrut(b.urut));
-      const sesi2List = targetWisudawan.filter(w => w.sesi === 'Sesi Dua').sort((a, b) => parseUrut(a.urut) - parseUrut(b.urut));
+      const sesi1List = targetWisudawan.filter(w => w.sesi === 'Sesi Satu').sort((a, b) => compareUrut(a.urut, b.urut));
+      const sesi2List = targetWisudawan.filter(w => w.sesi === 'Sesi Dua').sort((a, b) => compareUrut(a.urut, b.urut));
 
       // Membuat header otomatis sesuai permintaan (background kuning)
       const headerRow = sheet.getRow(1);
@@ -137,8 +137,8 @@ export default function LabelKursiDialog({ data, disabled }: Props) {
     setIsGeneratingPdf(true);
     setProgressMsg('Membangun dokumen PDF...');
     try {
-      const sesi1List = targetWisudawan.filter(w => w.sesi === 'Sesi Satu').sort((a, b) => parseUrut(a.urut) - parseUrut(b.urut));
-      const sesi2List = targetWisudawan.filter(w => w.sesi === 'Sesi Dua').sort((a, b) => parseUrut(a.urut) - parseUrut(b.urut));
+      const sesi1List = targetWisudawan.filter(w => w.sesi === 'Sesi Satu').sort((a, b) => compareUrut(a.urut, b.urut));
+      const sesi2List = targetWisudawan.filter(w => w.sesi === 'Sesi Dua').sort((a, b) => compareUrut(a.urut, b.urut));
 
       const maxLength = Math.max(sesi1List.length, sesi2List.length);
       const pairs = [];
