@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Tag, Loader2, X, Download } from "lucide-react";
 import { getFakultasData } from "@/lib/fakultas";
-import { getAllSettingsAdmin } from "@/actions/settings";
+import { getSetting } from "@/actions/settings";
 import TagDocument, { TagData } from "./TagDocument";
 import { pdf } from "@react-pdf/renderer";
 import { saveAs } from "file-saver";
@@ -37,29 +37,29 @@ export default function TagDialog({ data, disabled }: Props) {
       // Urutkan berdasarkan nomor urut (yang secara implisit sudah mengurutkan prodi jika generate nomor benar)
       const sortedData = [...wisudawanTerdaftar].sort((a, b) => (a.urut || 0) - (b.urut || 0));
 
-      // Ambil warna tema dari pengaturan
-      let settings: any[] = [];
-      try {
-        settings = await getAllSettingsAdmin();
-      } catch (e) {
-        console.error("Gagal mengambil pengaturan warna tema", e);
-      }
-
-      const getFakultasColor = (nama: string) => {
-        const n = (nama || "").toLowerCase();
-        let key = '';
-        if (n.includes('syariah')) key = 'slide_frame_fak1_warna';
-        else if (n.includes('tarbiyah')) key = 'slide_frame_fak2_warna';
-        else if (n.includes('ekonomi') || n.includes('bisnis')) key = 'slide_frame_fak3_warna';
-        else if (n.includes('ushuluddin') || n.includes('dakwah')) key = 'slide_frame_fak4_warna';
-        else if (n.includes('pasca')) key = 'slide_frame_fak5_warna';
-        
-        if (key) {
-          const setting = settings.find(s => s.key === key);
-          if (setting && setting.value) return setting.value;
-        }
-        return '#8c2e2e'; // default maroon
+      // Ambil warna tema dari pengaturan (pakai getSetting langsung per key, sama seperti SlidePptxDialog)
+      const getFakultasMeta = (nama: string): { key: string; fallback: string } => {
+        const n = (nama || "").toLowerCase().trim();
+        if (n.includes('syariah') || n === 'fshi') return { key: 'slide_frame_fak1_warna', fallback: '#475569' }; // Abu-abu
+        if (n.includes('tarbiyah') || n === 'ft') return { key: 'slide_frame_fak2_warna', fallback: '#047857' }; // Hijau
+        if (n.includes('ekonomi') || n.includes('bisnis') || n === 'febi') return { key: 'slide_frame_fak3_warna', fallback: '#b45309' }; // Emas/Kuning tua
+        if (n.includes('ushuluddin') || n.includes('dakwah') || n === 'fud') return { key: 'slide_frame_fak4_warna', fallback: '#78350f' }; // Coklat
+        if (n.includes('pasca') || n === 'ps') return { key: 'slide_frame_fak5_warna', fallback: '#8c2e2e' }; // Maroon
+        return { key: '', fallback: '#8c2e2e' };
       };
+
+      const { key: warnaKey, fallback: fallbackWarna } = getFakultasMeta(selectedFakultas);
+      let warnaFakultas = fallbackWarna;
+      if (warnaKey) {
+        try {
+          const savedWarna = await getSetting(warnaKey, '', true);
+          if (savedWarna && savedWarna.trim()) {
+            warnaFakultas = savedWarna.trim();
+          }
+        } catch (e) {
+          console.error("Gagal mengambil pengaturan warna tema", e);
+        }
+      }
 
       const tagDataList: TagData[] = sortedData.map((w) => {
         const fakData = getFakultasData(w.fakultas);
@@ -69,7 +69,7 @@ export default function TagDialog({ data, disabled }: Props) {
           prodiSingkat: w.prodi_singkat || w.prodi || "-",
           fakultasSingkat: fakData.singkatan,
           nomorUrut: w.urut || 0,
-          color: getFakultasColor(w.fakultas),
+          color: warnaFakultas,
         };
       });
 
