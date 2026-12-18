@@ -20,6 +20,7 @@ import CropModal from "@/components/ui/CropModal";
 import { getCroppedImg } from "@/lib/cropImage";
 import { useToast } from "@/components/ui/Toast";
 import DownloadSertifikatButton from "@/components/wisudawan/DownloadSertifikatButton";
+import { parsePrestasiOrg } from "@/lib/prestasiOrg";
 import { PdfModal } from "@/components/ui/PdfModal";
 
 import { uploadFotoToGDrive, getOptimizedGDriveUrl } from "@/lib/uploadFoto";
@@ -1314,6 +1315,35 @@ export default function ClientProfile({ nim, w: initialW, activePeriode, allowEd
                   </div>
 
                   {/* Skripsi */}
+                  {showPrestasiCard && (() => {
+                    const orgData = parsePrestasiOrg(w["PRESTASI ORG"]);
+                    if (!orgData) return null;
+                    return (
+                      <motion.div {...up(0.13)} className="mb-4">
+                        <Card className="bg-emerald-50 border-emerald-200 dark:bg-emerald-900/20 dark:border-emerald-800/50 border rounded-2xl">
+                          <div className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                            <div className="flex items-center gap-4">
+                              <div className="shrink-0 bg-white/50 dark:bg-black/20 p-3 rounded-full">
+                                <Award size={28} className="text-emerald-600 dark:text-emerald-400" />
+                              </div>
+                              <div>
+                                <h4 className="text-[10px] font-bold text-emerald-700 dark:text-emerald-400 mb-0.5 uppercase tracking-wider opacity-80">
+                                  Prestasi Pengurus Organisasi
+                                </h4>
+                                <p className="text-base font-extrabold text-emerald-700 dark:text-emerald-400 leading-tight">
+                                  {orgData.jabatan || "Pengurus"} — {orgData.ormawa || "-"}
+                                </p>
+                              </div>
+                            </div>
+                            <div className="sm:shrink-0 w-full sm:w-auto">
+                              <DownloadSertifikatButton w={w} mode="organisasi" />
+                            </div>
+                          </div>
+                        </Card>
+                      </motion.div>
+                    );
+                  })()}
+
                   <motion.div {...up(0.15)}>
                     <Card>
                       <CardTitle icon={<FileText size={13} />} title="Judul Skripsi / Tesis" />
@@ -1368,6 +1398,35 @@ export default function ClientProfile({ nim, w: initialW, activePeriode, allowEd
                             </div>
                             <div className="sm:shrink-0 w-full sm:w-auto">
                               <DownloadSertifikatButton w={w} />
+                            </div>
+                          </div>
+                        </Card>
+                      </motion.div>
+                    );
+                  })()}
+
+                  {showPrestasiCard && (() => {
+                    const orgData = parsePrestasiOrg(w["PRESTASI ORG"]);
+                    if (!orgData) return null;
+                    return (
+                      <motion.div {...up(0.13)} className="mb-4">
+                        <Card className="bg-emerald-50 border-emerald-200 dark:bg-emerald-900/20 dark:border-emerald-800/50 border rounded-2xl">
+                          <div className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                            <div className="flex items-center gap-4">
+                              <div className="shrink-0 bg-white/50 dark:bg-black/20 p-3 rounded-full">
+                                <Award size={28} className="text-emerald-600 dark:text-emerald-400" />
+                              </div>
+                              <div>
+                                <h4 className="text-[10px] font-bold text-emerald-700 dark:text-emerald-400 mb-0.5 uppercase tracking-wider opacity-80">
+                                  Prestasi Pengurus Organisasi
+                                </h4>
+                                <p className="text-base font-extrabold text-emerald-700 dark:text-emerald-400 leading-tight">
+                                  {orgData.jabatan || "Pengurus"} — {orgData.ormawa || "-"}
+                                </p>
+                              </div>
+                            </div>
+                            <div className="sm:shrink-0 w-full sm:w-auto">
+                              <DownloadSertifikatButton w={w} mode="organisasi" />
                             </div>
                           </div>
                         </Card>

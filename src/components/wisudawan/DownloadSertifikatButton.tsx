@@ -6,12 +6,14 @@ import { pdf } from "@react-pdf/renderer";
 import { saveAs } from "file-saver";
 import { CertificateDocument, CertData, CertSettings } from "@/components/pdf/CertificateDocument";
 import { useToast } from "@/components/ui/Toast";
+import { parsePrestasiOrg } from "@/lib/prestasiOrg";
 
 type Props = {
   w: any;
+  mode?: "akademik" | "organisasi";
 };
 
-export default function DownloadSertifikatButton({ w }: Props) {
+export default function DownloadSertifikatButton({ w, mode = "akademik" }: Props) {
   const [isGenerating, setIsGenerating] = useState(false);
   const { showToast } = useToast();
 
@@ -20,17 +22,28 @@ export default function DownloadSertifikatButton({ w }: Props) {
       setIsGenerating(true);
 
       const { getSetting } = await import('@/actions/settings');
-      
-      // Fetch settings
-      const settings: CertSettings = {
-        nomor: await getSetting('cert_akd_nomor', '', true),
-        tanggal: await getSetting('cert_akd_tanggal', '', true),
-        jabatan: await getSetting('cert_akd_jabatan', '', true),
-        nip: await getSetting('cert_akd_nip', '', true),
-        nama: await getSetting('cert_akd_nama', '', true),
-        bgUrl: await getSetting('cert_bg_url', '', true),
-        ttdUrl: await getSetting('cert_akd_ttd_url', '', true)
-      };
+      const isOrg = mode === "organisasi";
+
+      // Fetch settings (akademik vs organisasi)
+      const settings: CertSettings = isOrg
+        ? {
+            nomor: await getSetting('cert_org_nomor', '', true),
+            tanggal: await getSetting('cert_org_tanggal', '', true),
+            jabatan: await getSetting('cert_org_jabatan', 'Rektor', true),
+            nip: await getSetting('cert_org_nip', '', true),
+            nama: await getSetting('cert_org_nama', '', true),
+            bgUrl: await getSetting('cert_bg_url', '', true),
+            ttdUrl: await getSetting('cert_akd_ttd_url', '', true)
+          }
+        : {
+            nomor: await getSetting('cert_akd_nomor', '', true),
+            tanggal: await getSetting('cert_akd_tanggal', '', true),
+            jabatan: await getSetting('cert_akd_jabatan', '', true),
+            nip: await getSetting('cert_akd_nip', '', true),
+            nama: await getSetting('cert_akd_nama', '', true),
+            bgUrl: await getSetting('cert_bg_url', '', true),
+            ttdUrl: await getSetting('cert_akd_ttd_url', '', true)
+          };
       const tempatWisuda = await getSetting('tempat_wisuda', 'Watampone', true);
       const tanggalWisuda = await getSetting('tanggal_wisuda', '', true);
 
@@ -49,23 +62,43 @@ export default function DownloadSertifikatButton({ w }: Props) {
         console.warn("Failed to load logo", e);
       }
 
-      const certInfo: CertData = {
-        nim: w["NIM"] || "",
-        namaMahasiswa: w["NAMA MAHASISWA"] || "",
-        namaGelar: w["NAMA GELAR"] || w["NAMA MAHASISWA"] || "",
-        prodi: w["PRODI"] || "",
-        fakultas: w["FAKULTAS"] || "",
-        ipk: w["IPK"] || "0",
-        predikat: w["PREDIKAT"] || "-",
-        prestasiAkd: w["PRESTASI AKD"] || "",
-        periode: w["PERIODE"] || ""
-      };
+      const orgData = isOrg ? parsePrestasiOrg(w["PRESTASI ORG"]) : null;
+      const certInfo: CertData = isOrg && orgData
+        ? {
+            nim: w["NIM"] || "",
+            namaMahasiswa: w["NAMA MAHASISWA"] || "",
+            namaGelar: w["NAMA GELAR"] || w["NAMA MAHASISWA"] || "",
+            prodi: w["PRODI"] || "",
+            fakultas: w["FAKULTAS"] || "",
+            ipk: w["IPK"] || "0",
+            predikat: w["PREDIKAT"] || "-",
+            prestasiAkd: orgData.jabatan || "Pengurus",
+            periode: w["PERIODE"] || "",
+            konteks: orgData.ormawa || undefined,
+            customPrestasiText: `Atas Prestasinya Sebagai Pengurus UKK/UKM sebagai ${orgData.jabatan || "Pengurus"} pada ${orgData.ormawa || "-"}`
+          }
+        : {
+            nim: w["NIM"] || "",
+            namaMahasiswa: w["NAMA MAHASISWA"] || "",
+            namaGelar: w["NAMA GELAR"] || w["NAMA MAHASISWA"] || "",
+            prodi: w["PRODI"] || "",
+            fakultas: w["FAKULTAS"] || "",
+            ipk: w["IPK"] || "0",
+            predikat: w["PREDIKAT"] || "-",
+            prestasiAkd: w["PRESTASI AKD"] || "",
+            periode: w["PERIODE"] || ""
+          };
 
       // Generate filename
-      const parts = certInfo.prestasiAkd.split(',').map((s: string) => s.trim()).filter(Boolean);
-      let rankStr = parts[0] || "Sertifikat"; 
-      if (parts.includes("Institut")) {
-        rankStr = rankStr !== "Institut" ? `${rankStr}_Institut` : "Institut";
+      let rankStr = "Sertifikat";
+      if (isOrg && orgData) {
+        rankStr = `Organisasi_${orgData.ormawa || "Ormawa"}`;
+      } else {
+        const parts = certInfo.prestasiAkd.split(',').map((s: string) => s.trim()).filter(Boolean);
+        rankStr = parts[0] || "Sertifikat";
+        if (parts.includes("Institut")) {
+          rankStr = rankStr !== "Institut" ? `${rankStr}_Institut` : "Institut";
+        }
       }
       
       const safeNama = certInfo.namaMahasiswa.replace(/[^a-zA-Z0-9_\-\.]/g, '_');
