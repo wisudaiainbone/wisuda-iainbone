@@ -72,14 +72,34 @@ export async function generateNomorUndangan(): Promise<GenerateNomorResult> {
       return { success: false, error: prodiError.message, totalProcessed: 0, periode, sesiResults: [] };
     }
 
-    // Buat map: prodi_name -> { urutan, sesi }
+    const normalize = (val: string | null | undefined) => (val ?? '').trim().toLowerCase();
+
+    // Buat map urutan per fakultas (nilai urutan terkecil) & per fakultas+prodi agar nama prodi kembar antar fakultas tidak saling menimpa
+    const fakultasOrderMap = new Map<string, number>();
     const prodiMap = new Map<string, { urutan: number; sesi: string | null }>();
+    const prodiFallbackMap = new Map<string, { urutan: number; sesi: string | null }>();
+
     for (const p of (prodiData || [])) {
-      prodiMap.set(p.prodi, { urutan: p.urutan ?? 999, sesi: p.sesi });
+      const fakKey = normalize(p.fakultas);
+      const prodKey = normalize(p.prodi);
+      const urutan = p.urutan ?? 999;
+
+      if (fakKey) {
+        const prevMin = fakultasOrderMap.get(fakKey);
+        if (prevMin === undefined || urutan < prevMin) {
+          fakultasOrderMap.set(fakKey, urutan);
+        }
+      }
+
+      prodiMap.set(`${fakKey}::${prodKey}`, { urutan, sesi: p.sesi });
+      if (!prodiFallbackMap.has(prodKey)) {
+        prodiFallbackMap.set(prodKey, { urutan, sesi: p.sesi });
+      }
     }
 
     // 4. Urutkan wisudawan:
     // - Sesi Satu lebih dulu dari Sesi Dua
+    // - lalu urutan fakultas (dari min urutan prodi di fakultas tersebut)
     // - lalu urutan prodi (dari kolom urutan di tabel prodi)
     // - lalu tanggal_yudisium (ascending - tercepat dulu)
     const SESI_ORDER: Record<string, number> = {
@@ -92,8 +112,16 @@ export async function generateNomorUndangan(): Promise<GenerateNomorResult> {
       const sesiB = SESI_ORDER[b.sesi ?? ''] ?? 99;
       if (sesiA !== sesiB) return sesiA - sesiB;
 
-      const urutanA = prodiMap.get(a.prodi ?? '')?.urutan ?? 999;
-      const urutanB = prodiMap.get(b.prodi ?? '')?.urutan ?? 999;
+      const fakA = normalize(a.fakultas);
+      const fakB = normalize(b.fakultas);
+      const fakOrderA = fakultasOrderMap.get(fakA) ?? 999;
+      const fakOrderB = fakultasOrderMap.get(fakB) ?? 999;
+      if (fakOrderA !== fakOrderB) return fakOrderA - fakOrderB;
+
+      const prodA = normalize(a.prodi);
+      const prodB = normalize(b.prodi);
+      const urutanA = prodiMap.get(`${fakA}::${prodA}`)?.urutan ?? prodiFallbackMap.get(prodA)?.urutan ?? 999;
+      const urutanB = prodiMap.get(`${fakB}::${prodB}`)?.urutan ?? prodiFallbackMap.get(prodB)?.urutan ?? 999;
       if (urutanA !== urutanB) return urutanA - urutanB;
 
       const tglA = a.tanggal_yudisium ? new Date(a.tanggal_yudisium).getTime() : 0;
