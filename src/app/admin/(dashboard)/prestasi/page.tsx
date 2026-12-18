@@ -92,6 +92,16 @@ export default async function AdminPrestasiPage(props: PageProps) {
     ttdUrl: getVal('cert_akd_ttd_url', '')
   };
 
+  const certOrgSettings = {
+    nomor: getVal('cert_org_nomor', ''),
+    tanggal: getVal('cert_org_tanggal', ''),
+    jabatan: getVal('cert_org_jabatan', 'Rektor'),
+    nip: getVal('cert_org_nip', ''),
+    nama: getVal('cert_org_nama', ''),
+    bgUrl: getVal('cert_bg_url', ''),
+    ttdUrl: getVal('cert_akd_ttd_url', '')
+  };
+
   const currentPeriodeObj = allPeriode.find(p => p.nama_periode === filterPeriode) || activePeriodes[0];
   const tempatWisuda = currentPeriodeObj?.tempat_pelaksanaan || "Watampone";
   const tanggalWisuda = currentPeriodeObj?.tanggal_pelaksanaan || "";
@@ -155,11 +165,11 @@ export default async function AdminPrestasiPage(props: PageProps) {
           <ExportPrestasiButton data={targetWisudawan} overrides={overrides} periode={filterPeriode} />
           {adminSession?.role !== 'admin_unit' && (
             <>
-              <SlidePrestasiPptxDialog data={targetWisudawan} prodiData={allProdi} />
+              <SlidePrestasiPptxDialog data={targetWisudawan} prodiData={allProdi} mode="organisasi" />
               <PrintPrestasiButton
                 data={targetWisudawan}
                 periode={filterPeriode}
-                settings={certSettings}
+                settings={certOrgSettings}
                 tempatWisuda={tempatWisuda}
                 tanggalWisuda={tanggalWisuda}
                 mode="organisasi"

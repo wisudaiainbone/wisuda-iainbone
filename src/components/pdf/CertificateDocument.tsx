@@ -23,6 +23,8 @@ export type CertData = {
   periode: string;
   /** Opsional: override konteks sebutan (misal "Prodi Ekonomi Syariah" untuk sertifikat Prodi) */
   konteks?: string;
+  /** Opsional: teks prestasi custom (misal untuk sertifikat Organisasi) */
+  customPrestasiText?: string;
 };
 
 export type CertSettings = {
@@ -278,7 +280,10 @@ export function CertificateDocument({ cert, settings, logoBase64, tempatWisuda, 
           {/* Paragraph */}
           <View style={styles.paragraphContainer}>
             <Text style={styles.paragraphText}>
-              Atas Prestasinya Sebagai Wisudawan {sebutanLabel} dengan IPK {ipkFormatted} Predikat {cert.predikat || "-"} pada Wisuda {cert.periode} Institut Agama Islam Negeri Bone di {tempatPelaksanaan} pada {tanggalPelaksanaan}
+              {cert.customPrestasiText
+                ? cert.customPrestasiText
+                : `Atas Prestasinya Sebagai Wisudawan ${sebutanLabel} dengan IPK ${ipkFormatted} Predikat ${cert.predikat || "-"}`}{" "}
+              pada Wisuda {cert.periode} Institut Agama Islam Negeri Bone di {tempatPelaksanaan} pada {tanggalPelaksanaan}
             </Text>
           </View>
 

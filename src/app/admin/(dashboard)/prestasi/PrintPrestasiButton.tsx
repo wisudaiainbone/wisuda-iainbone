@@ -52,6 +52,7 @@ export default function PrintPrestasiButton({ data, periode, settings, tempatWis
               prestasiAkd: org.jabatan || "Pengurus",
               periode: w.periode || periode,
               konteks: org.ormawa || undefined,
+              customPrestasiText: `Atas Prestasinya Sebagai Pengurus UKK/UKM sebagai ${org.jabatan || "Pengurus"} pada ${org.ormawa || "-"}`,
             };
           }
           return {

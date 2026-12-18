@@ -122,24 +122,60 @@ export default function ExportPrestasiButton({ data, overrides, periode }: Props
         });
 
         // === 2. Logika Organisasi ===
-        const sheetOrganisasiData = parsedData
-          .filter(w => {
-            const parsedOrg = parsePrestasiOrg(w.prestasi_org);
-            const org = String(parsedOrg?.ormawa || w.ormawa || '').trim();
-            const jab = String(parsedOrg?.jabatan || w.jabatan_dalam_ormawa || '').trim();
-            return (org !== '' && org !== '-') || (jab !== '' && jab !== '-');
-          })
+        const orgSort = (a: any, b: any) => {
+          const orgA = String(a._ormawa || "").trim();
+          const orgB = String(b._ormawa || "").trim();
+          const orgDiff = orgA.localeCompare(orgB, "id", { sensitivity: "base" });
+          if (orgDiff !== 0) return orgDiff;
+          const jabA = String(a._jabatan || "").trim();
+          const jabB = String(b._jabatan || "").trim();
+          const jabDiff = jabA.localeCompare(jabB, "id", { sensitivity: "base" });
+          if (jabDiff !== 0) return jabDiff;
+          return String(a.nama_mahasiswa || "").localeCompare(String(b.nama_mahasiswa || ""), "id", { sensitivity: "base" });
+        };
+
+        const orgEntries = parsedData
           .map(w => {
             const parsedOrg = parsePrestasiOrg(w.prestasi_org);
+            const ormawa = String(parsedOrg?.ormawa || w.ormawa || "").trim();
+            const jabatan = String(parsedOrg?.jabatan || w.jabatan_dalam_ormawa || "").trim();
             return {
-              "NAMA GELAR": String(w.nama_gelar || w.nama_mahasiswa || "").toUpperCase(),
-              "NIM": w.nim,
-              "FAKULTAS": w.fakultas,
-              "PRODI": w.prodi,
-              "PENGALAMAN ORGANISASI": parsedOrg?.ormawa || w.ormawa || "-",
-              "JABATAN": parsedOrg?.jabatan || w.jabatan_dalam_ormawa || "-"
+              ...w,
+              _isSelected: Boolean(parsedOrg),
+              _ormawa: ormawa && ormawa !== "-" ? ormawa : "-",
+              _jabatan: jabatan && jabatan !== "-" ? jabatan : "-",
             };
-          });
+          })
+          .filter(w => w._isSelected || w._ormawa !== "-" || w._jabatan !== "-");
+
+        const selectedOrg = orgEntries.filter(w => w._isSelected).sort(orgSort);
+        const otherOrg = orgEntries.filter(w => !w._isSelected).sort(orgSort);
+
+        const toOrgRow = (w: any) => [
+          String(w.nama_gelar || w.nama_mahasiswa || "").toUpperCase(),
+          w.nim,
+          w.fakultas,
+          w.prodi,
+          w._ormawa,
+          w._jabatan,
+        ];
+
+        const orgHeaders = ["NAMA GELAR", "NIM", "FAKULTAS", "PRODI", "PENGALAMAN ORGANISASI", "JABATAN"];
+        const orgAoa: any[][] = [];
+        if (selectedOrg.length > 0) {
+          orgAoa.push(["PENERIMA SERTIFIKAT ORGANISASI"]);
+          orgAoa.push(orgHeaders);
+          selectedOrg.forEach(w => orgAoa.push(toOrgRow(w)));
+          if (otherOrg.length > 0) {
+            orgAoa.push([]);
+            orgAoa.push(["PENGALAMAN ORGANISASI LAINNYA (TANPA SERTIFIKAT)"]);
+            orgAoa.push(orgHeaders);
+            otherOrg.forEach(w => orgAoa.push(toOrgRow(w)));
+          }
+        } else if (otherOrg.length > 0) {
+          orgAoa.push(orgHeaders);
+          otherOrg.forEach(w => orgAoa.push(toOrgRow(w)));
+        }
 
         // === Buat Excel ===
         const wb = XLSX.utils.book_new();
@@ -160,8 +196,8 @@ export default function ExportPrestasiButton({ data, overrides, periode }: Props
 
         XLSX.utils.book_append_sheet(wb, wsAkademik, "Prestasi Akademik");
 
-        if (sheetOrganisasiData.length > 0) {
-          const wsOrg = XLSX.utils.json_to_sheet(sheetOrganisasiData);
+        if (orgAoa.length > 0) {
+          const wsOrg = XLSX.utils.aoa_to_sheet(orgAoa);
           XLSX.utils.book_append_sheet(wb, wsOrg, "Pengalaman Organisasi");
         }
 
@@ -178,7 +214,7 @@ export default function ExportPrestasiButton({ data, overrides, periode }: Props
         ];
 
         // Adjust column widths for Organisasi
-        if (sheetOrganisasiData.length > 0) {
+        if (orgAoa.length > 0) {
           wb.Sheets["Pengalaman Organisasi"]['!cols'] = [
             { wch: 40 }, // NAMA GELAR
             { wch: 15 }, // NIM

@@ -5,6 +5,7 @@ import { MonitorPlay, X, Loader2, ChevronRight, AlertCircle } from 'lucide-react
 import { extractGDriveFileId } from '@/lib/uploadFoto';
 import { getSetting } from '@/actions/settings';
 import { getFakultasData } from '@/lib/fakultas';
+import { parsePrestasiOrg } from '@/lib/prestasiOrg';
 
 type WisudawanRow = {
   nim: string;
@@ -34,7 +35,7 @@ type ProdiItem = {
 type Props = {
   data: WisudawanRow[];
   prodiData: ProdiItem[];
-  mode?: 'akademik' | 'prodi';
+  mode?: 'akademik' | 'prodi' | 'organisasi';
 };
 
 async function fetchImageAsBase64(url: string): Promise<string | null> {
@@ -153,15 +154,31 @@ export default function SlidePrestasiPptxDialog({ data, prodiData, mode = 'akade
 
   // ─── Wisudawan yang akan di-generate ───
   const targetWisudawan = useMemo(() => {
-    let filtered = data.filter(w =>
-      Boolean(w.terdaftar && w.terdaftar !== 'false' && w.terdaftar !== '0') &&
-      w.urut != null &&
-      (
-        mode === 'prodi'
+    let filtered = data.filter(w => {
+      if (mode === 'organisasi') {
+        return Boolean(parsePrestasiOrg((w as any).prestasi_org));
+      }
+      return (
+        Boolean(w.terdaftar && w.terdaftar !== 'false' && w.terdaftar !== '0') &&
+        w.urut != null &&
+        (mode === 'prodi'
           ? Boolean((w as any).prestasi_prodi && String((w as any).prestasi_prodi).trim() !== '')
-          : Boolean(w.prestasi_akd && w.prestasi_akd.trim() !== '')
-      )
-    );
+          : Boolean(w.prestasi_akd && w.prestasi_akd.trim() !== ''))
+      );
+    });
+
+    if (mode === 'organisasi') {
+      filtered.sort((a, b) => {
+        const orgA = parsePrestasiOrg((a as any).prestasi_org);
+        const orgB = parsePrestasiOrg((b as any).prestasi_org);
+        const ormawaDiff = (orgA?.ormawa || '').localeCompare(orgB?.ormawa || '', 'id', { sensitivity: 'base' });
+        if (ormawaDiff !== 0) return ormawaDiff;
+        const jabDiff = (orgA?.jabatan || '').localeCompare(orgB?.jabatan || '', 'id', { sensitivity: 'base' });
+        if (jabDiff !== 0) return jabDiff;
+        return String(a.nama_mahasiswa || '').localeCompare(String(b.nama_mahasiswa || ''), 'id', { sensitivity: 'base' });
+      });
+      return filtered;
+    }
 
     // Urutkan: fakultas, lalu urutan prodi di DB, lalu urut
     filtered.sort((a, b) => {
@@ -382,25 +399,35 @@ export default function SlidePrestasiPptxDialog({ data, prodiData, mode = 'akade
         });
 
         // ─── Sebutan Prestasi ───
-        const prestasiField = mode === 'prodi' ? (w as any).prestasi_prodi : w.prestasi_akd;
-        const parts = (prestasiField || '').split(',').map((s: string) => s.trim()).filter(Boolean);
-        let rankStr = parts[0] || '';
-        let sebutanText = rankStr ? `TERBAIK ${rankStr.toUpperCase()}` : '';
-        if (parts.includes("Institut")) {
-          sebutanText += " INSTITUT";
-        }
-
-        const rankLower = rankStr.toLowerCase();
+        let sebutanText = '';
         let badgeBase64ToUse: string | null = null;
-        if (rankLower.includes('kesatu') || rankLower.includes('1') || rankLower.includes('satu')) {
-          badgeBase64ToUse = badgePrestasiCache['badge_prestasi_1'];
-        } else if (rankLower.includes('kedua') || rankLower.includes('2') || rankLower.includes('dua')) {
-          badgeBase64ToUse = badgePrestasiCache['badge_prestasi_2'];
-        } else if (rankLower.includes('ketiga') || rankLower.includes('3') || rankLower.includes('tiga')) {
-          badgeBase64ToUse = badgePrestasiCache['badge_prestasi_3'];
-        } else if (rankStr) {
-          // Default fallback if there's a rank but didn't explicitly match
-          badgeBase64ToUse = badgePrestasiCache['badge_prestasi_1'];
+
+        if (mode === 'organisasi') {
+          const org = parsePrestasiOrg((w as any).prestasi_org);
+          const jab = (org?.jabatan || 'PENGURUS').toUpperCase();
+          const orm = (org?.ormawa || '').toUpperCase();
+          sebutanText = orm ? `${jab} - ${orm}` : jab;
+          badgeBase64ToUse = badgePrestasiCache['badge_prestasi_1'] || null;
+        } else {
+          const prestasiField = mode === 'prodi' ? (w as any).prestasi_prodi : w.prestasi_akd;
+          const parts = (prestasiField || '').split(',').map((s: string) => s.trim()).filter(Boolean);
+          let rankStr = parts[0] || '';
+          sebutanText = rankStr ? `TERBAIK ${rankStr.toUpperCase()}` : '';
+          if (parts.includes("Institut")) {
+            sebutanText += " INSTITUT";
+          }
+
+          const rankLower = rankStr.toLowerCase();
+          if (rankLower.includes('kesatu') || rankLower.includes('1') || rankLower.includes('satu')) {
+            badgeBase64ToUse = badgePrestasiCache['badge_prestasi_1'];
+          } else if (rankLower.includes('kedua') || rankLower.includes('2') || rankLower.includes('dua')) {
+            badgeBase64ToUse = badgePrestasiCache['badge_prestasi_2'];
+          } else if (rankLower.includes('ketiga') || rankLower.includes('3') || rankLower.includes('tiga')) {
+            badgeBase64ToUse = badgePrestasiCache['badge_prestasi_3'];
+          } else if (rankStr) {
+            // Default fallback if there's a rank but didn't explicitly match
+            badgeBase64ToUse = badgePrestasiCache['badge_prestasi_1'];
+          }
         }
 
         // Tampilkan Sebutan di posisi aslinya
