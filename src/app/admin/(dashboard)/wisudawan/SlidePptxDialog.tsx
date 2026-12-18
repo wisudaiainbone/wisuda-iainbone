@@ -5,6 +5,7 @@ import { MonitorPlay, X, Loader2, ChevronRight, AlertCircle } from 'lucide-react
 import { extractGDriveFileId } from '@/lib/uploadFoto';
 import { getSetting } from '@/actions/settings';
 import { getFakultasData } from '@/lib/fakultas';
+import { parseUrut } from '@/lib/urut';
 
 type WisudawanRow = {
   nim: string;
@@ -137,7 +138,7 @@ export default function SlidePptxDialog({ data, prodiData, disabled }: Props) {
       const prodiA = prodiOrder[a.prodi || ''] ?? 999;
       const prodiB = prodiOrder[b.prodi || ''] ?? 999;
       if (prodiA !== prodiB) return prodiA - prodiB;
-      return (a.urut || 0) - (b.urut || 0);
+      return parseUrut(a.urut) - parseUrut(b.urut);
     });
 
     return filtered;

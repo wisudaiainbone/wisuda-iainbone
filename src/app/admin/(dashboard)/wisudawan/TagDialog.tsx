@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Tag, Loader2, X, Download } from "lucide-react";
 import { getFakultasData } from "@/lib/fakultas";
+import { parseUrut } from "@/lib/urut";
 import { getSetting } from "@/actions/settings";
 import TagDocument, { TagData } from "./TagDocument";
 import { pdf } from "@react-pdf/renderer";
@@ -34,8 +35,13 @@ export default function TagDialog({ data, disabled }: Props) {
 
     try {
       // Siapkan data
-      // Urutkan berdasarkan nomor urut (yang secara implisit sudah mengurutkan prodi jika generate nomor benar)
-      const sortedData = [...wisudawanTerdaftar].sort((a, b) => (a.urut || 0) - (b.urut || 0));
+      // Urutkan berdasarkan sesi (Sesi Satu -> Sesi Dua), lalu nomor urut numerik
+      const sesiOrder = (s: string | undefined | null) => (s === "Sesi Satu" ? 1 : s === "Sesi Dua" ? 2 : 99);
+      const sortedData = [...wisudawanTerdaftar].sort((a, b) => {
+        const sDiff = sesiOrder(a.sesi) - sesiOrder(b.sesi);
+        if (sDiff !== 0) return sDiff;
+        return parseUrut(a.urut) - parseUrut(b.urut);
+      });
 
       // Ambil warna tema dari pengaturan (pakai getSetting langsung per key, sama seperti SlidePptxDialog)
       const getFakultasMeta = (nama: string): { key: string; fallback: string } => {
@@ -68,7 +74,7 @@ export default function TagDialog({ data, disabled }: Props) {
           namaLengkap: w.nama_mahasiswa,
           prodiSingkat: w.prodi_singkat || w.prodi || "-",
           fakultasSingkat: fakData.singkatan,
-          nomorUrut: w.urut || 0,
+          nomorUrut: parseUrut(w.urut) !== Number.MAX_SAFE_INTEGER ? parseUrut(w.urut) : 0,
           color: warnaFakultas,
         };
       });

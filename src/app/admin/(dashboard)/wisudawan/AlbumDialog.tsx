@@ -3,6 +3,7 @@
 import { useState, useMemo } from 'react';
 import { BookOpen, X, Loader2, AlertCircle, FileSpreadsheet, Image as ImageIcon, Download } from 'lucide-react';
 import { extractGDriveFileId } from '@/lib/uploadFoto';
+import { parseUrut } from '@/lib/urut';
 import { saveAs } from 'file-saver';
 // @ts-ignore
 import ExcelJS from 'exceljs';
@@ -96,7 +97,7 @@ export default function AlbumDialog({ data, prodiData, disabled }: Props) {
       const prodiAOrder = prodiObjA?.urutan ?? 999;
       const prodiBOrder = prodiObjB?.urutan ?? 999;
       if (prodiAOrder !== prodiBOrder) return prodiAOrder - prodiBOrder;
-      return (a.urut || 0) - (b.urut || 0);
+      return parseUrut(a.urut) - parseUrut(b.urut);
     });
     return filtered;
   }, [data, prodiData, selectedFakultas]);
@@ -160,7 +161,7 @@ export default function AlbumDialog({ data, prodiData, disabled }: Props) {
               ext: { width: 80, height: 100 },
               editAs: 'oneCell'
             });
-          } catch (e) {}
+          } catch (e) { }
         }
       });
 
