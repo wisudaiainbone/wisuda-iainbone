@@ -483,3 +483,10 @@ function doPost(e) {
 function doGet(e) {
   return ContentService.createTextOutput("Wisuda Web App API berjalan normal.");
 }
+
+// Jalankan fungsi ini satu kali di editor GAS untuk memicu otorisasi kirim email (MailApp)
+function testIzinEmail() {
+  const sisaKuota = MailApp.getRemainingDailyQuota();
+  Logger.log("Izin MailApp aktif. Sisa kuota email harian: " + sisaKuota);
+  return sisaKuota;
+}

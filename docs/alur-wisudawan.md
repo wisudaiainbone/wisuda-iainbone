@@ -178,10 +178,12 @@ Setelah semua data wajib dan foto terisi, kartu **"Daftar Wisuda"** muncul. Saat
 - **Ubah Password**: Wisudawan bisa sewaktu-waktu mengubah sandi mereka lewat ikon kunci (🔑) di bar navigasi atas.
 - **Ubah Foto Wisuda**: Wisudawan bisa mengganti foto yang sudah diunggah sebelumnya saat menekan "Edit Data". Modul *Cropping* (dengan batas aman area kepala/bahu) akan secara otomatis muncul.
 
-### Fitur Unduh Sertifikat Peringkat Prestasi
-Bagi wisudawan yang memiliki predikat prestasi akademik (terisi pada data `PRESTASI AKD`), sebuah tombol **"Download Sertifikat PDF"** akan muncul di dalam kartu Prestasi Akademik.
+### Fitur Unduh Sertifikat Peringkat Prestasi & Organisasi
+Jika pengaturan `show_prestasi_card` aktif, kartu prestasi dan tombol **"Download Sertifikat PDF"** muncul di profil wisudawan:
+- **Prestasi Akademik**: Muncul jika `PRESTASI AKD` terisi; memakai pengaturan `cert_akd_*`.
+- **Prestasi Pengurus Organisasi**: Muncul jika `PRESTASI ORG` terisi (JSON `{ ormawa, jabatan }`); memakai pengaturan `cert_org_*` dengan redaksi *"Atas Prestasinya Sebagai Pengurus UKK/UKM sebagai [Jabatan] pada [Ormawa]"*.
+- Wisudawan yang memiliki keduanya akan melihat kedua kartu beserta tombol unduh masing-masing.
 - Sertifikat di-*generate* langsung di perangkat pengguna (*client-side*).
-- Desain, tanda tangan, nomor SK, dan latar belakang (*background*) tersinkronisasi penuh dengan pengaturan sertifikat yang dibuat oleh admin.
 
 ---
 

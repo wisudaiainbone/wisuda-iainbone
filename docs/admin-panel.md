@@ -142,7 +142,7 @@ Halaman Pengaturan menggunakan layout **2-kolom** (menu navigasi kiri 10% / kont
 | `allow_perbaikan` | Mengizinkan wisudawan mengajukan perbaikan data akademik | `true` |
 | `allow_absensi_login` | Membuka akses rute `/admin/kehadiran` untuk panitia lapangan tanpa login Google (menggunakan Password Default). Dapat dimatikan saat sesi presensi selesai. | `true` |
 | `allow_toga_scan_login` | Membuka akses rute `/admin/toga` (mode scan) untuk panitia toga tanpa login Google (menggunakan Password Default). Saat diakses, tampilan hanya menampilkan tab Scan saja (tanpa Rekapitulasi). | `true` |
-| `show_prestasi_card` | Menampilkan Kartu Prestasi Akademik di halaman profil publik wisudawan (hanya jika memiliki data `prestasi_akd`) | `true` |
+| `show_prestasi_card` | Menampilkan Kartu Prestasi (Akademik & Pengurus Organisasi) di halaman profil publik wisudawan (jika memiliki data `prestasi_akd` dan/atau `prestasi_org`) | `true` |
 | `contoh_foto_url` | URL publik gambar contoh/referensi foto profil wisudawan bertoga (disimpan di Supabase `cert-assets`). Ditampilkan di halaman panduan upload profil wisudawan dengan fitur zoom (lightbox). | ` ` |
 
 > **Logika Tampilan E-Undangan**:
@@ -322,8 +322,10 @@ Halaman detail khusus panel admin dengan desain *full-width* minimalis.
 Halaman khusus panitia untuk pengelolaan kebutuhan ukuran Toga dengan layout tabel *full-width*. Halaman dibagi menjadi **tiga tab**:
 
 #### Tab Rekapitulasi
-- **Progress Pengisian Toga**: Membandingkan "Total Data" (keseluruhan data pendaftar yang di-*input* admin pada periode aktif) melawan jumlah pendaftar yang "Sudah Isi" dan "Belum Isi" ukuran toga per fakultas.
-- **Rekapitulasi Ukuran**: Ringkasan jumlah Toga yang dibutuhkan per Fakultas untuk masing-masing ukuran (S, M, L, XL, dll).
+- **Filter Data**: Hanya menghitung wisudawan berstatus **`Terdaftar`** pada periode aktif.
+- **Progress Pengisian Toga**: Membandingkan "Total Data" (wisudawan `Terdaftar` periode aktif) melawan jumlah yang "Sudah Isi" dan "Belum Isi" ukuran toga per fakultas.
+- **Rekap Pengambilan Toga**: Membandingkan jumlah wisudawan `Terdaftar` yang "Sudah Ambil" (`waktu_toga` terisi via Scan Toga) dan "Belum Ambil" per fakultas beserta total keseluruhan.
+- **Rekapitulasi Ukuran**: Ringkasan jumlah Toga yang dibutuhkan per Fakultas untuk masing-masing ukuran (S, M, L, XL, XXL).
 - **Export Excel**: Tombol khusus "Export XLSX" yang akan mengunduh file `.xlsx` berisi dua tab:
   - *Data Toga*: List lengkap Nama, Fakultas, dan Ukuran Toga wisudawan.
   - *Rekapitulasi*: Rangkuman statistik jumlah toga per fakultas dan ukuran.
@@ -355,8 +357,8 @@ Halaman pengelolaan semua pengajuan perbaikan data akademik yang diajukan wisuda
   - `arsipkanPerbaikan(namaPeriode)` — mengambil semua record perbaikan + join wisudawan, format ke array kolom, kirim ke GAS `action: append_perbaikan`, lalu `DELETE` dari `perbaikan_data`.
   - Hanya bisa dijalankan oleh `superadmin` dan `admin_institut`.
 
-### Prestasi Akademik & Prodi (`/admin/prestasi`)
-Halaman peringkat otomatis wisudawan berprestasi dengan dua tab utama: **Prestasi Akademik** (per Fakultas) dan **Prestasi Prodi** (per Program Studi).
+### Prestasi Akademik, Prodi & Organisasi (`/admin/prestasi`)
+Halaman peringkat dan penghargaan wisudawan berprestasi dengan tiga tab utama: **Prestasi Akademik** (per Fakultas), **Prestasi Prodi** (per Program Studi), dan **Pengalaman Organisasi** (Pengurus UKK/UKM/Ormawa).
 
 Algoritma pengurutan bersifat **deterministik**: IPK tertinggi → Tanggal Yudisium terlama → NIM (tie-breaker) untuk memastikan hasil yang konsisten antara tampilan UI dan data yang tersimpan di database, bahkan saat ada mahasiswa dengan IPK dan tanggal yudisium yang sama persis.
 
@@ -374,7 +376,14 @@ Algoritma pengurutan bersifat **deterministik**: IPK tertinggi → Tanggal Yudis
 - **Override Manual Prodi**: Tombol **Ganti Wisudawan** per baris, disimpan di `prestasi_override_[periode]` bagian `prodi`.
 - **Print Sertifikat Prodi**: Men-generate sertifikat dengan **Format Paragraf Prodi**: kalimat penghargaan menyertakan nama **Prodi** (misal: "Wisudawan Terbaik Kedua Prodi Ekonomi Syariah").
 
-#### Fitur Bersama (Kedua Tab)
+#### Tab Pengalaman Organisasi
+- Menampilkan wisudawan `Terdaftar` periode aktif yang mengisi kolom `ormawa` atau `jabatan_dalam_ormawa`.
+- **Kolom Aksi (`+` / `-`)**: Pilih mahasiswa yang akan menerima sertifikat organisasi. Baris terpilih otomatis berubah warna hijau, mendapat badge `Sertifikat`, naik ke grup teratas, dan diurutkan alfabetis berdasarkan **Ormawa** lalu **Jabatan**.
+- **Tombol Save**: Menyimpan pilihan ke kolom `prestasi_org` dalam format JSONB (`{"ormawa": "...", "jabatan": "..."}`), dan mereset yang tidak dipilih menjadi `NULL`.
+- **Export XLSX**: Sheet *Pengalaman Organisasi* menampilkan penerima sertifikat organisasi di bagian atas, dipisahkan dari daftar pengalaman organisasi lainnya (tanpa sertifikat).
+- **Generate Slide PPTX & Print Sertifikat**: Slide dan Piagam Penghargaan Organisasi (`Atas Prestasinya Sebagai Pengurus UKK/UKM sebagai [Jabatan] pada [Ormawa]`) memakai pengaturan `cert_org_*` dari menu Pengaturan → Prestasi.
+
+#### Fitur Bersama (Ketiga Tab)
 - **Generate Slide PPTX (Prestasi)**: Men-generate file presentasi khusus untuk wisudawan peraih prestasi. Proses *client-side* murni, hanya menyertakan wisudawan yang memiliki data prestasi.
 - **Export XLSX**: Menghasilkan file Excel dengan dua sheet (*Prestasi Akademik* dan *Pengalaman Organisasi*).
 

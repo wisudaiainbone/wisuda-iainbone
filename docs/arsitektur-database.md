@@ -58,6 +58,7 @@ Primary key: `nim`. Menyimpan seluruh data profil wisudawan.
 | `waktu_hadir` | TIMESTAMPTZ | Timestamp saat wisudawan hadir wisuda (di-set via Scan Kehadiran, NULL = belum hadir) |
 | `prestasi_akd` | TEXT | Sebutan prestasi akademik per Fakultas: `'Kesatu'`, `'Kedua'`, `'Ketiga'`, atau kombinasi `'Kesatu, Institut'`. Di-set otomatis oleh Generate di tab Prestasi Akademik. NULL = tidak berprestasi. |
 | `prestasi_prodi` | TEXT | Sebutan prestasi terbaik per Program Studi: `'Kesatu'`, `'Kedua'`, atau `'Ketiga'`. Di-set otomatis oleh Generate di tab Prestasi Prodi. NULL = tidak berprestasi. |
+| `prestasi_org` | JSONB | Data pengalaman organisasi terpilih untuk penerima sertifikat organisasi (`{"ormawa": "...", "jabatan": "..."}`). Disimpan dari tab Pengalaman Organisasi di `/admin/prestasi`. NULL = tidak mendapat sertifikat organisasi. |
 
 #### Format `log_status`
 ```json
@@ -325,7 +326,8 @@ Menyimpan daftar tamu undangan eksternal untuk acara wisuda.
    - `FOTO_FOLDER_ID`: ID **Root Folder** Google Drive untuk foto profil wisudawan (saat ini: `1sn6ppXqet2yPHChsHUjM9Ta-BzSFpWCq`). Jika tidak diset, fallback ke `UPLOAD_FOLDER_ID`.
    - `SPREADSHEET_ID`: ID Google Spreadsheet untuk ekspor data arsip.
 4. Klik **Deploy → New Deployment** → pilih **Web App** → Akses: **Anyone**.
-5. Salin *Web App URL* ke `.env.local` sebagai `NEXT_PUBLIC_GAS_WEBAPP_URL`.
+5. Jika baru menambahkan/mengaktifkan fitur email OTP (`send_otp_email`), jalankan fungsi `testIzinEmail()` satu kali di editor GAS untuk mengotorisasi izin `MailApp.sendEmail`, lalu deploy versi baru (**Manage deployments → Edit → New version → Deploy**).
+6. Salin *Web App URL* ke `.env.local` sebagai `NEXT_PUBLIC_GAS_WEBAPP_URL`.
 
 #### Struktur Folder Google Drive (Foto Wisudawan)
 
